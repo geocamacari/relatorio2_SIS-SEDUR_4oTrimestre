@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Processos Concluídos e em Andamento - 2025</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .section-title {
+            color: #6d28d9; /* Violeta/Lilás Escuro */
+            font-weight: 700;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem;
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #1f2937;
+        }
+        .kpi-label {
+            color: #6b7280;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        /* Personalização do Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #8b5cf6; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7c3aed; 
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Header -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center">
+            <div class="flex items-center mb-4 md:mb-0">
+                <div class="bg-purple-700 text-white p-3 rounded-lg mr-4">
+                    <i class="fas fa-chart-line fa-2x"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-purple-800">Painel Processos Concluídos e em Andamento - 2025</h1>
+                    <p class="text-sm text-gray-500">Dados extraídos do SIS-SEDUR em 17 de Dezembro de 2025</p>
+                </div>
+            </div>
+            <div class="text-right text-xs text-gray-400">
+                <p>Última atualização: 17/12/2025</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+
+        <!-- Filtros -->
+        <section class="mb-8 bg-white p-6 rounded-lg shadow-sm border-l-4 border-purple-600">
+            <h2 class="section-title text-xl mb-4"><i class="fas fa-filter mr-2"></i>Filtros de Visualização</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                
+                <!-- Filtro Trimestre -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Trimestre de Referência</label>
+                    <select id="filtroTrimestre" class="w-full p-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500 bg-gray-50 text-gray-900">
+                        <option value="4" selected>4º Trimestre (Out-Dez)</option>
+                        <option value="3">3º Trimestre (Jul-Set)</option>
+                        <option value="2">2º Trimestre (Abr-Jun)</option>
+                        <option value="1">1º Trimestre (Jan-Mar)</option>
+                        <option value="all">Ano Completo (2025)</option>
+                    </select>
+                </div>
+
+                <!-- Filtro Setor -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Setor</label>
+                    <select id="filtroSetor" class="w-full p-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500 bg-gray-50 text-gray-900">
+                        <option value="todos">Todos os Setores</option>
+                        <!-- Opções preenchidas via JS -->
+                    </select>
+                </div>
+
+                <!-- Filtro Assunto -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Assunto / Tipo de Processo</label>
+                    <select id="filtroAssunto" class="w-full p-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500 bg-gray-50 text-gray-900">
+                        <option value="todos">Todos os Assuntos</option>
+                        <!-- Opções preenchidas via JS -->
+                    </select>
+                </div>
+            </div>
+            <div class="mt-4 flex justify-end">
+                <button onclick="resetFilters()" class="text-sm text-purple-600 hover:text-purple-800 underline">
+                    Limpar Filtros
+                </button>
+            </div>
+        </section>
+
+        <!-- KPI Cards -->
+        <section class="mb-10">
+            <h2 class="section-title text-2xl mb-6">Indicadores Gerais <span id="kpiSubtitle" class="text-sm font-normal text-gray-500 ml-2"></span></h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                
+                <!-- Card 1 -->
+                <div class="card border-b-4 border-blue-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="kpi-label">Total Processos Concluídos</p>
+                            <h3 class="kpi-value text-blue-600" id="kpiConcluidos">0</h3>
+                            <p class="text-xs text-gray-500 mt-1">No período selecionado</p>
+                        </div>
+                        <div class="bg-blue-100 p-2 rounded-full text-blue-600">
+                            <i class="fas fa-check-circle fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="card border-b-4 border-orange-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="kpi-label">Estoque (Em Andamento)</p>
+                            <h3 class="kpi-value text-orange-600" id="kpiAndamento">0</h3>
+                            <p class="text-xs text-gray-500 mt-1">Acumulado até 17/12</p>
+                        </div>
+                        <div class="bg-orange-100 p-2 rounded-full text-orange-600">
+                            <i class="fas fa-clock fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="card border-b-4 border-teal-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="kpi-label">Movimentação Total</p>
+                            <h3 class="kpi-value text-teal-600" id="kpiTotal">0</h3>
+                            <p class="text-xs text-gray-500 mt-1">Soma (Andamento + Concluídos)</p>
+                        </div>
+                        <div class="bg-teal-100 p-2 rounded-full text-teal-600">
+                            <i class="fas fa-exchange-alt fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="card border-b-4 border-purple-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="kpi-label">Índice de Conclusão</p>
+                            <h3 class="kpi-value text-purple-600" id="kpiEficiencia">0%</h3>
+                            <p class="text-xs text-gray-500 mt-1">Percentual sobre o total</p>
+                        </div>
+                        <div class="bg-purple-100 p-2 rounded-full text-purple-600">
+                            <i class="fas fa-percentage fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Insights -->
+        <section class="mb-10 bg-indigo-50 p-6 rounded-lg border border-indigo-100">
+             <h2 class="section-title text-xl mb-4 text-indigo-800"><i class="fas fa-lightbulb mr-2 text-yellow-500"></i>Insights do Período</h2>
+             <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="insightsContainer">
+                 <!-- Injetado via JS -->
+             </div>
+        </section>
+
+        <!-- Charts Area 1: Concluídos -->
+        <section class="mb-10">
+            <h2 class="section-title text-2xl mb-6">Análise de Processos Concluídos <span id="chart1Subtitle" class="text-sm font-normal text-gray-500 ml-2"></span></h2>
+            <div class="bg-white p-4 rounded-lg shadow-md" style="height: 500px; position: relative;">
+                <canvas id="chartConcluidos"></canvas>
+            </div>
+            <p class="text-xs text-gray-400 mt-2 text-right">*Gráfico ordenado por volume de processos.</p>
+        </section>
+
+        <!-- Charts Area 2: Em Andamento -->
+        <section class="mb-10">
+            <h2 class="section-title text-2xl mb-6">Análise do Estoque (Em Andamento)</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Gráfico Principal Andamento -->
+                <div class="col-span-2 bg-white p-4 rounded-lg shadow-md" style="height: 450px; position: relative;">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4">Volume por Assunto (Até 17/12/2025)</h3>
+                    <canvas id="chartAndamento"></canvas>
+                </div>
+                
+                <!-- Gráfico Secundário (Pizza/Rosca) -->
+                <div class="col-span-1 bg-white p-4 rounded-lg shadow-md flex flex-col items-center justify-center" style="height: 450px; position: relative;">
+                    <h3 class="text-lg font-bold text-gray-700 mb-4 text-center">Distribuição por Setor (Em Andamento)</h3>
+                    <div style="width: 100%; height: 300px;">
+                        <canvas id="chartSetorAndamento"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Section for Single Process Analysis (Hidden by default) -->
+        <section id="singleProcessSection" class="mb-10 hidden">
+             <h2 class="section-title text-2xl mb-6">Evolução Trimestral do Assunto Selecionado</h2>
+             <div class="bg-white p-6 rounded-lg shadow-md">
+                 <div style="height: 400px;">
+                    <canvas id="chartEvolution"></canvas>
+                 </div>
+             </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white py-8 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <div class="mb-4">
+                <i class="fas fa-building fa-2x text-gray-500 mb-2"></i>
+                <h4 class="text-lg font-bold text-gray-300">REALIZAÇÃO:</h4>
+            </div>
+            <div class="space-y-1 text-gray-400 text-sm">
+                <p class="font-semibold text-white">Coordenadoria de Planejamento e Projetos (CPP)</p>
+                <p>Diretoria de Urbanismo (DIRURB)</p>
+                <p>Secretaria de Desenvolvimento Urbano e Meio Ambiente (SEDUR) / PMC</p>
+            </div>
+            <div class="mt-8 border-t border-gray-700 pt-4 text-xs text-gray-600">
+                &copy; 2025 Prefeitura Municipal de Camaçari. Todos os direitos reservados.
+            </div>
+        </div>
+    </footer>
+
+    <!-- DATA & LOGIC -->
+    <script>
+        // --- DATASET (Excluindo SUOFIS e DIROP) ---
+        const rawData = [
+            { setor: "CLA", assunto: "ALTERAÇÃO DE RAZÃO SOCIAL", andamento: 0, q1: 0, q2: 1, q3: 0, q4: 0, total2025: 1 },
+            { setor: "CLU", assunto: "ALTERAÇÃO DE TAC", andamento: 8, q1: 0, q2: 0, q3: 1, q4: 0, total2025: 1 },
+            { setor: "CLU", assunto: "ALVARÁ DE CONCLUSÃO DE OBRAS (INFRAESTRUTURA)", andamento: 4, q1: 0, q2: 0, q3: 0, q4: 1, total2025: 1 },
+            { setor: "CLU", assunto: "ALVARÁ DE HABITE-SE", andamento: 222, q1: 53, q2: 114, q3: 69, q4: 55, total2025: 291 },
+            { setor: "CLU", assunto: "ALVARÁ DE HABITE-SE DE REGULARIZAÇÃO", andamento: 97, q1: 9, q2: 14, q3: 20, q4: 29, total2025: 72 },
+            { setor: "CLA", assunto: "ANÁLISE DE ORIENTAÇÃO PRÉVIA DE EMPREENDIMENTOS (AOP)", andamento: 12, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "CLA", assunto: "ATENDIMENTO/ PRORROGAÇÃO/ REVISÃO DE CONDICIONANTES", andamento: 81, q1: 16, q2: 7, q3: 26, q4: 18, total2025: 67 },
+            { setor: "CLU", assunto: "AUTENTICAÇÃO DE PLANTAS", andamento: 2, q1: 0, q2: 0, q3: 0, q4: 1, total2025: 1 },
+            { setor: "CLA", assunto: "AUTORIZAÇÃO", andamento: 1, q1: 0, q2: 2, q3: 1, q4: 1, total2025: 4 },
+            { setor: "CLA", assunto: "AUTORIZAÇÃO AMBIENTAL", andamento: 5, q1: 1, q2: 0, q3: 1, q4: 1, total2025: 3 },
+            { setor: "GELAP", assunto: "AUTORIZAÇÃO PARA IMPLANTAÇÃO DE GALHARDETE, ESTANDARTE, SIMILARES E MURO", andamento: 1, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "GELAP", assunto: "AUTORIZAÇÃO PARA IMPLANTAÇÃO DE LETREIRO, TOLDO, TAPUME, PROTETOR DE OBRAS...", andamento: 5, q1: 7, q2: 5, q3: 3, q4: 1, total2025: 16 },
+            { setor: "GELAP", assunto: "AUTORIZAÇÃO PARA IMPLANTAÇÃO DE OUTDOOR, PAINEL, TOTEM E EMPENA", andamento: 6, q1: 6, q2: 5, q3: 6, q4: 2, total2025: 19 },
+            { setor: "CLU", assunto: "AUTORIZAÇÃO PARA LIBERAÇÃO DE LOTES / UNIDADES CAUCIONADAS", andamento: 3, q1: 0, q2: 2, q3: 0, q4: 0, total2025: 2 },
+            { setor: "CPA", assunto: "AUTORIZAÇÃO PARA PODA OU CORTE DE ARVORES", andamento: 32, q1: 20, q2: 21, q3: 27, q4: 30, total2025: 98 },
+            { setor: "CLA", assunto: "AUTORIZAÇÃO PARA SUPRESSÃO DE VEGETAÇÃO (ASV)", andamento: 12, q1: 1, q2: 1, q3: 1, q4: 0, total2025: 3 },
+            { setor: "CLA", assunto: "BAIXA DE LICENÇA AMBIENTAL", andamento: 3, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "CLA", assunto: "CERTIDÃO AMBIENTAL", andamento: 7, q1: 5, q2: 6, q3: 1, q4: 2, total2025: 14 },
+            { setor: "CLU", assunto: "CERTIDÃO DE DEMOLIÇÃO", andamento: 6, q1: 2, q2: 4, q3: 2, q4: 7, total2025: 15 },
+            { setor: "CLU", assunto: "CERTIDÃO DE EDIFICAÇÃO", andamento: 9, q1: 1, q2: 0, q3: 0, q4: 2, total2025: 3 },
+            { setor: "CIM", assunto: "CERTIDÃO DE INFORMAÇÃO DE ÁREA", andamento: 8, q1: 13, q2: 6, q3: 11, q4: 18, total2025: 48 },
+            { setor: "SEHAB", assunto: "Certidão Narrativa", andamento: 5, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "CPP", assunto: "CONSULTA PRÉVIA", andamento: 27, q1: 33, q2: 56, q3: 56, q4: 35, total2025: 180 },
+            { setor: "CIM", assunto: "CÓPIA DE PLANTA DE PARCELAMENTO APROVADO", andamento: 2, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "CIM", assunto: "DECLARAÇÃO DE ENDEREÇO DO IMÓVEL", andamento: 2, q1: 17, q2: 18, q3: 17, q4: 7, total2025: 59 },
+            { setor: "CLA", assunto: "INEXIGIBILIDADE DE LICENCIAMENTO AMBIENTAL", andamento: 40, q1: 10, q2: 19, q3: 52, q4: 40, total2025: 121 },
+            { setor: "CLA", assunto: "LICENÇA AMBIENTAL DE ALTERAÇÃO (LAA)", andamento: 1, q1: 0, q2: 0, q3: 3, q4: 0, total2025: 3 },
+            { setor: "CLA", assunto: "LICENÇA AMBIENTAL DE OPERAÇÃO (LAO)", andamento: 1, q1: 2, q2: 0, q3: 1, q4: 1, total2025: 4 },
+            { setor: "CLA", assunto: "LICENÇA AMBIENTAL PRÉVIA (LAP)", andamento: 2, q1: 0, q2: 0, q3: 0, q4: 1, total2025: 1 },
+            { setor: "CLA", assunto: "LICENÇA AMBIENTAL SIMPLIFICADA (LAS)", andamento: 51, q1: 17, q2: 27, q3: 19, q4: 16, total2025: 79 },
+            { setor: "CLA", assunto: "LICENÇA ESPECÍFICA PARA EXPLORAÇÃO DE SUBSTÂNCIAS MINERAIS", andamento: 2, q1: 0, q2: 0, q3: 2, q4: 0, total2025: 2 },
+            { setor: "CLU", assunto: "LICENÇA PARA AMEMBRAMENTO", andamento: 28, q1: 4, q2: 3, q3: 5, q4: 6, total2025: 18 },
+            { setor: "CLU", assunto: "LICENÇA PARA AMPLIAÇÃO E/OU REFORMA DO IMÓVEL", andamento: 72, q1: 8, q2: 24, q3: 23, q4: 22, total2025: 77 },
+            { setor: "CLU", assunto: "LICENÇA PARA CONSTRUÇÃO DE EDIFICAÇÃO PLURIRESIDENCIAL", andamento: 49, q1: 1, q2: 0, q3: 7, q4: 14, total2025: 22 },
+            { setor: "CLU", assunto: "LICENÇA PARA CONSTRUÇÃO DE EDIFICAÇÃO UNIRESIDENCIAL", andamento: 151, q1: 86, q2: 94, q3: 115, q4: 92, total2025: 387 },
+            { setor: "CLU", assunto: "LICENÇA PARA CONSTRUÇÃO DE ESTABELECIMENTOS NÃO RESIDENCIAIS", andamento: 50, q1: 5, q2: 1, q3: 8, q4: 4, total2025: 18 },
+            { setor: "CLU", assunto: "LICENÇA PARA CONSTRUÇÃO DE MURO/GRADIL/ CONTENÇÃO", andamento: 27, q1: 0, q2: 1, q3: 3, q4: 7, total2025: 11 },
+            { setor: "CLU", assunto: "LICENÇA PARA CONSTRUÇÃO DE URBANIZAÇÃO INTEGRADA...", andamento: 9, q1: 0, q2: 0, q3: 1, q4: 1, total2025: 2 },
+            { setor: "CLU", assunto: "LICENÇA PARA DEMOLIÇÃO", andamento: 6, q1: 6, q2: 11, q3: 3, q4: 8, total2025: 28 },
+            { setor: "CLU", assunto: "LICENÇA PARA DESMEMBRAMENTO / DESDOBRO", andamento: 65, q1: 1, q2: 4, q3: 5, q4: 5, total2025: 15 },
+            { setor: "GELAP", assunto: "LICENÇA PARA FUNCIONAMENTO DE PARQUES DE DIVERSÕES E CIRCO", andamento: 4, q1: 1, q2: 0, q3: 0, q4: 0, total2025: 1 },
+            { setor: "CLU", assunto: "LICENÇA PARA IMPLANTAÇÃO DE CONDOMÍNIO DE LOTES", andamento: 8, q1: 1, q2: 0, q3: 1, q4: 1, total2025: 3 },
+            { setor: "CLU", assunto: "LICENÇA PARA IMPLANTAÇÃO DE TAPUME", andamento: 3, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "GELAP", assunto: "LICENÇA PARA INSTALAÇÃO EQUIPAMENTO FIXO EM LOGRADOURO PÚBLICO", andamento: 10, q1: 0, q2: 0, q3: 39, q4: 5, total2025: 44 },
+            { setor: "CLU", assunto: "LICENÇA PARA LOTEAMENTO/ RELOTEAMENTO", andamento: 7, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "CLU", assunto: "LICENÇA PARA OBRAS DE INFRAESTRUTURA", andamento: 32, q1: 3, q2: 3, q3: 7, q4: 4, total2025: 17 },
+            { setor: "GELAP", assunto: "LICENÇA PARA REALIZAÇÃO DE EVENTOS EM ÁREA PRIVADA", andamento: 4, q1: 2, q2: 1, q3: 1, q4: 10, total2025: 14 },
+            { setor: "GELAP", assunto: "LICENÇA PARA REALIZAÇÃO DE EVENTOS EM ÁREA PÚBLICA", andamento: 11, q1: 3, q2: 0, q3: 1, q4: 12, total2025: 16 },
+            { setor: "GELAP", assunto: "LICENÇA PARA REALIZAÇÃO DE EVENTOS REF. A DIVULGAÇÃO COMERCIAL", andamento: 1, q1: 0, q2: 0, q3: 1, q4: 3, total2025: 4 },
+            { setor: "CLU", assunto: "LICENÇA PARA REMEMBRAMENTO", andamento: 16, q1: 5, q2: 3, q3: 2, q4: 10, total2025: 20 },
+            { setor: "CLU", assunto: "LICENÇA PARA REPAROS GERAIS", andamento: 5, q1: 0, q2: 2, q3: 2, q4: 0, total2025: 4 },
+            { setor: "CLA", assunto: "LICENÇA PARA TERRAPLANAGEM", andamento: 26, q1: 11, q2: 10, q3: 11, q4: 10, total2025: 42 },
+            { setor: "CLU", assunto: "MODIFICAÇÃO DO PROJETO", andamento: 18, q1: 5, q2: 8, q3: 6, q4: 5, total2025: 24 },
+            { setor: "CLU", assunto: "OUTROS SERVIÇOS", andamento: 41, q1: 1, q2: 0, q3: 8, q4: 2, total2025: 11 },
+            { setor: "CLA", assunto: "OUTROS SERVIÇOS (CLA)", andamento: 36, q1: 2, q2: 2, q3: 4, q4: 3, total2025: 11 },
+            { setor: "CLA", assunto: "PRORROGAÇÃO DE LICENÇA/ AUTORIZAÇÃO", andamento: 0, q1: 1, q2: 0, q3: 1, q4: 0, total2025: 2 },
+            { setor: "CLU", assunto: "RECONSIDERAÇÃO DE PARECER/ PROCESSO (CLU)", andamento: 5, q1: 1, q2: 0, q3: 0, q4: 1, total2025: 2 },
+            { setor: "CLU", assunto: "RECONSIDERAÇÃO DE PARECER/ PROCESSO (CLU 2)", andamento: 9, q1: 0, q2: 2, q3: 3, q4: 0, total2025: 5 },
+            { setor: "GELAP", assunto: "RECONSIDERAÇÃO DE PARECER/ PROCESSO (GELAP)", andamento: 0, q1: 1, q2: 1, q3: 0, q4: 0, total2025: 2 },
+            { setor: "GELAP", assunto: "RECONSIDERAÇÃO DE PARECER/ PROCESSO (GELAP 2)", andamento: 1, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "CLA", assunto: "RECONSIDERAÇÃO DE PARECER/ PROCESSO (CLA)", andamento: 2, q1: 0, q2: 1, q3: 0, q4: 0, total2025: 1 },
+            { setor: "COGEFIN", assunto: "RECONSIDERAÇÃO DE PARECER/ PROCESSO (COGEFIN)", andamento: 3, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "CPP", assunto: "RECONSIDERAÇÃO DE PARECER/ PROCESSO (CPP)", andamento: 7, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "CLA", assunto: "RENOVAÇÃO DE LICENÇA AMBIENTAL (RLA)", andamento: 31, q1: 3, q2: 4, q3: 6, q4: 10, total2025: 23 },
+            { setor: "CLU", assunto: "RENOVAÇÃO DE LICENÇA DE CONSTRUÇÃO", andamento: 6, q1: 0, q2: 2, q3: 0, q4: 1, total2025: 3 },
+            { setor: "GELAP", assunto: "RENOVAÇÃO DE LICENÇA PARA INSTALAÇÃO EQUIPAMENTO FIXO", andamento: 12, q1: 2, q2: 5, q3: 3, q4: 2, total2025: 12 },
+            { setor: "GELAP", assunto: "RENOVAÇÃO DO ALVARÁ DE PUBLICIDADE", andamento: 31, q1: 41, q2: 37, q3: 8, q4: 11, total2025: 97 },
+            { setor: "CIM", assunto: "SOLICITAÇÃO DE CÓPIA DE PROCESSO PARCIAL", andamento: 18, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "CIM", assunto: "SOLICITAÇÃO DE CÓPIA DE PROCESSO TOTAL", andamento: 29, q1: 0, q2: 0, q3: 0, q4: 0, total2025: 0 },
+            { setor: "CLU", assunto: "TERMO DE RECONHECIMENTO DE EDIFICAÇÃO CONCLUÍDA - TREC", andamento: 170, q1: 18, q2: 29, q3: 49, q4: 44, total2025: 140 },
+            { setor: "CLA", assunto: "TRANSFERÊNCIA DA TITULARIDADE", andamento: 1, q1: 1, q2: 0, q3: 1, q4: 0, total2025: 2 },
+            { setor: "CLU", assunto: "TRANSFERÊNCIA DE TITULARIDADE DE ALVARÁ", andamento: 1, q1: 1, q2: 0, q3: 0, q4: 1, total2025: 2 },
+            { setor: "CLU", assunto: "TRANSFERÊNCIA OU CANCELAMENTO DE RESPONSÁVEL TÉCNICO", andamento: 10, q1: 2, q2: 1, q3: 5, q4: 1, total2025: 9 }
+        ];
+
+        // --- GLOBAL VARIABLES ---
+        let charts = {};
+        const colors = [
+            '#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', 
+            '#ec4899', '#6366f1', '#14b8a6', '#f97316', '#84cc16',
+            '#06b6d4', '#d946ef', '#eab308', '#a855f7', '#22c55e'
+        ];
+
+        // --- INIT ---
+        window.onload = function() {
+            populateSelects();
+            updateDashboard();
+            
+            // Event Listeners
+            document.getElementById('filtroTrimestre').addEventListener('change', updateDashboard);
+            document.getElementById('filtroSetor').addEventListener('change', updateDashboard);
+            document.getElementById('filtroAssunto').addEventListener('change', updateDashboard);
+        };
+
+        function populateSelects() {
+            const setores = [...new Set(rawData.map(item => item.setor))].sort();
+            const assuntos = [...new Set(rawData.map(item => item.assunto))].sort();
+
+            const setorSelect = document.getElementById('filtroSetor');
+            setores.forEach(s => {
+                let opt = document.createElement('option');
+                opt.value = s;
+                opt.innerText = s;
+                setorSelect.appendChild(opt);
+            });
+
+            const assuntoSelect = document.getElementById('filtroAssunto');
+            assuntos.forEach(a => {
+                let opt = document.createElement('option');
+                opt.value = a;
+                opt.innerText = a;
+                assuntoSelect.appendChild(opt);
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('filtroTrimestre').value = "4";
+            document.getElementById('filtroSetor').value = "todos";
+            document.getElementById('filtroAssunto').value = "todos";
+            updateDashboard();
+        }
+
+        // --- CORE LOGIC ---
+
+        function updateDashboard() {
+            const trim = document.getElementById('filtroTrimestre').value;
+            const setor = document.getElementById('filtroSetor').value;
+            const assunto = document.getElementById('filtroAssunto').value;
+
+            // 1. Filtrar Dados
+            const filteredData = rawData.filter(item => {
+                const matchSetor = setor === 'todos' || item.setor === setor;
+                const matchAssunto = assunto === 'todos' || item.assunto === assunto;
+                return matchSetor && matchAssunto;
+            });
+
+            // 2. Determinar campo de "Concluídos" com base no trimestre
+            let concluidosField = 'q' + trim;
+            let trimLabel = trim + 'º Trimestre';
+            if(trim === 'all') {
+                concluidosField = 'total2025';
+                trimLabel = '2025 (Ano Completo)';
+            }
+
+            // 3. Calcular KPIs
+            let totalConcluidos = 0;
+            let totalAndamento = 0;
+
+            filteredData.forEach(item => {
+                // Se for 'all', somamos q1+q2+q3+q4 para ter certeza, ou usamos total2025
+                // O JSON já tem total2025, vamos usar o campo dinâmico
+                totalConcluidos += item[concluidosField];
+                totalAndamento += item.andamento;
+            });
+
+            const movimentacaoTotal = totalConcluidos + totalAndamento;
+            const eficiencia = movimentacaoTotal > 0 ? ((totalConcluidos / movimentacaoTotal) * 100).toFixed(1) : 0;
+
+            // 4. Atualizar UI KPIs
+            document.getElementById('kpiConcluidos').innerText = totalConcluidos.toLocaleString();
+            document.getElementById('kpiAndamento').innerText = totalAndamento.toLocaleString();
+            document.getElementById('kpiTotal').innerText = movimentacaoTotal.toLocaleString();
+            document.getElementById('kpiEficiencia').innerText = eficiencia + '%';
+            document.getElementById('kpiSubtitle').innerText = `(${trimLabel})`;
+            document.getElementById('chart1Subtitle').innerText = `- ${trimLabel}`;
+
+            // 5. Atualizar Insights
+            generateInsights(filteredData, trim, totalConcluidos, totalAndamento);
+
+            // 6. Renderizar Gráficos
+            renderCharts(filteredData, concluidosField, trimLabel, assunto !== 'todos');
+        }
+
+        function generateInsights(data, trim, totalConcluidos, totalAndamento) {
+            const container = document.getElementById('insightsContainer');
+            container.innerHTML = ''; // Clear
+
+            // Insight 1: Maior Volume Concluído
+            const topConcluido = [...data].sort((a,b) => b['q'+(trim === 'all' ? '4' : trim)] - a['q'+(trim === 'all' ? '4' : trim)])[0]; // Se all, olha pro Q4 como destaque
+            
+            // Insight 2: Maior Gargalo
+            const topGargalo = [...data].sort((a,b) => b.andamento - a.andamento)[0];
+
+            // Card 1
+            if(topConcluido && topConcluido['q'+(trim === 'all' ? '4' : trim)] > 0) {
+                const fieldName = trim === 'all' ? 'q4' : 'q' + trim;
+                const val = topConcluido[fieldName];
+                const pct = ((val / totalConcluidos) * 100).toFixed(1);
+                
+                container.innerHTML += `
+                    <div class="bg-white p-4 rounded shadow-sm border-l-4 border-green-500">
+                        <h4 class="font-bold text-gray-700 text-sm">Destaque em Produtividade</h4>
+                        <p class="text-xs text-gray-500 mt-1">${trim === 'all' ? 'No 4º Trimestre' : 'Neste Trimestre'}</p>
+                        <p class="text-sm mt-2 font-medium text-purple-700 truncate" title="${topConcluido.assunto}">${topConcluido.assunto}</p>
+                        <p class="text-2xl font-bold text-gray-800">${val} <span class="text-sm font-normal text-gray-500">concluídos</span></p>
+                    </div>
+                `;
+            }
+
+            // Card 2
+            if(topGargalo && topGargalo.andamento > 0) {
+                const pctGargalo = ((topGargalo.andamento / totalAndamento) * 100).toFixed(1);
+                 container.innerHTML += `
+                    <div class="bg-white p-4 rounded shadow-sm border-l-4 border-red-500">
+                        <h4 class="font-bold text-gray-700 text-sm">Maior Volume em Andamento</h4>
+                        <p class="text-xs text-gray-500 mt-1">Atenção Necessária</p>
+                        <p class="text-sm mt-2 font-medium text-purple-700 truncate" title="${topGargalo.assunto}">${topGargalo.assunto}</p>
+                        <p class="text-2xl font-bold text-gray-800">${topGargalo.andamento} <span class="text-sm font-normal text-gray-500">processos</span></p>
+                        <p class="text-xs text-red-500 mt-1">${pctGargalo}% do estoque filtrado</p>
+                    </div>
+                `;
+            }
+
+             // Card 3
+             const fieldName = trim === 'all' ? 'total2025' : 'q' + trim;
+             const concluidosVal = data.reduce((sum, item) => sum + item[fieldName], 0);
+             const andamentoVal = data.reduce((sum, item) => sum + item.andamento, 0);
+             const ratio = andamentoVal > 0 ? (concluidosVal / andamentoVal).toFixed(2) : 'N/A';
+             
+             container.innerHTML += `
+                    <div class="bg-white p-4 rounded shadow-sm border-l-4 border-blue-500">
+                        <h4 class="font-bold text-gray-700 text-sm">Razão de Fluxo</h4>
+                        <p class="text-xs text-gray-500 mt-1">Concluídos vs Em Andamento</p>
+                        <p class="text-2xl font-bold text-gray-800 mt-2">${ratio}</p>
+                        <p class="text-xs text-gray-500 mt-1">Para cada 1 em andamento, ${ratio} foram concluídos.</p>
+                    </div>
+                `;
+
+        }
+
+        function renderCharts(data, concluidosField, trimLabel, isSingleSubject) {
+            
+            // Destroy existing
+            if(charts['concluidos']) charts['concluidos'].destroy();
+            if(charts['andamento']) charts['andamento'].destroy();
+            if(charts['setor']) charts['setor'].destroy();
+            if(charts['evolution']) charts['evolution'].destroy();
+
+            const singleSection = document.getElementById('singleProcessSection');
+
+            if (!isSingleSubject) {
+                // --- MODO GERAL (Múltiplos Assuntos) ---
+                singleSection.classList.add('hidden');
+
+                // Sort Data for Charts
+                const sortedByConcluidos = [...data].sort((a,b) => b[concluidosField] - a[concluidosField]).slice(0, 15);
+                const sortedByAndamento = [...data].sort((a,b) => b.andamento - a.andamento).slice(0, 15);
+
+                // Chart 1: Concluídos (Barra Horizontal)
+                const ctx1 = document.getElementById('chartConcluidos').getContext('2d');
+                charts['concluidos'] = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: sortedByConcluidos.map(d => d.assunto.length > 40 ? d.assunto.substring(0,40)+'...' : d.assunto),
+                        datasets: [{
+                            label: `Concluídos - ${trimLabel}`,
+                            data: sortedByConcluidos.map(d => d[concluidosField]),
+                            backgroundColor: colors,
+                            borderColor: '#ffffff',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'end',
+                                formatter: (val) => val > 0 ? val : ''
+                            }
+                        }
+                    },
+                    plugins: [ChartDataLabels]
+                });
+
+                // Chart 2: Andamento (Barra Vertical)
+                const ctx2 = document.getElementById('chartAndamento').getContext('2d');
+                charts['andamento'] = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: sortedByAndamento.map(d => d.assunto.length > 25 ? d.assunto.substring(0,25)+'...' : d.assunto),
+                        datasets: [{
+                            label: 'Processos em Andamento',
+                            data: sortedByAndamento.map(d => d.andamento),
+                            backgroundColor: '#f97316',
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'top',
+                                font: { weight: 'bold' }
+                            }
+                        },
+                        scales: {
+                            x: { ticks: { autoSkip: false, maxRotation: 45, minRotation: 45 } }
+                        }
+                    },
+                    plugins: [ChartDataLabels]
+                });
+
+            } else {
+                // --- MODO ASSUNTO ÚNICO ---
+                singleSection.classList.remove('hidden');
+
+                const item = data[0]; // Já que filtramos por assunto, deve ser o único ou vazio
+                if(!item) return;
+
+                // Gráfico de Evolução (Linha/Barra)
+                const ctxEvol = document.getElementById('chartEvolution').getContext('2d');
+                charts['evolution'] = new Chart(ctxEvol, {
+                    type: 'line',
+                    data: {
+                        labels: ['1º Trim', '2º Trim', '3º Trim', '4º Trim', 'Em Andamento (Estoque)'],
+                        datasets: [{
+                            label: 'Volume de Processos',
+                            data: [item.q1, item.q2, item.q3, item.q4, item.andamento],
+                            backgroundColor: ['#8b5cf6', '#8b5cf6', '#8b5cf6', '#8b5cf6', '#f97316'],
+                            borderColor: '#6d28d9',
+                            borderWidth: 2,
+                            pointBackgroundColor: '#fff',
+                            pointRadius: 6,
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: `Fluxo: ${item.assunto}`
+                            }
+                        }
+                    }
+                });
+
+                // Gráfico 1 vira informativo simples ou escondido
+                const ctx1 = document.getElementById('chartConcluidos').getContext('2d');
+                charts['concluidos'] = new Chart(ctx1, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Concluído (Período Selecionado)', 'Em Andamento', 'Outros Trimestres'],
+                        datasets: [{
+                            data: [
+                                item[concluidosField], 
+                                item.andamento, 
+                                (item.total2025 - item[concluidosField])
+                            ],
+                            backgroundColor: ['#22c55e', '#f97316', '#e5e7eb']
+                        }]
+                    },
+                    options: {
+                        responsive: true, 
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: { display: true, text: 'Status Proporcional' }
+                        }
+                    }
+                });
+                
+                // Chart 2 (Andamento) adapta-se
+                 const ctx2 = document.getElementById('chartAndamento').getContext('2d');
+                charts['andamento'] = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Estoque Atual'],
+                        datasets: [{
+                            label: 'Quantidade',
+                            data: [item.andamento],
+                            backgroundColor: '#f97316',
+                            barThickness: 50
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y'
+                    }
+                });
+            }
+
+            // Chart 3: Distribuição por Setor (Sempre útil, mas se filtrar setor fica 100%)
+            // Agrupar dados por setor
+            const setorGroups = {};
+            data.forEach(d => {
+                if(!setorGroups[d.setor]) setorGroups[d.setor] = 0;
+                setorGroups[d.setor] += d.andamento;
+            });
+            
+            const ctx3 = document.getElementById('chartSetorAndamento').getContext('2d');
+            charts['setor'] = new Chart(ctx3, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(setorGroups),
+                    datasets: [{
+                        data: Object.values(setorGroups),
+                        backgroundColor: ['#4c1d95', '#8b5cf6', '#c4b5fd', '#2dd4bf', '#fbbf24', '#f87171']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        datalabels: {
+                            color: '#fff',
+                            formatter: (value, ctx) => {
+                                let sum = 0;
+                                let dataArr = ctx.chart.data.datasets[0].data;
+                                dataArr.map(data => { sum += data; });
+                                let percentage = (value*100 / sum).toFixed(0)+"%";
+                                return percentage;
+                            }
+                        }
+                    }
+                },
+                plugins: [ChartDataLabels]
+            });
+        }
+    </script>
+</body>
+</html>
